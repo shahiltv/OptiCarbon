@@ -1,0 +1,316 @@
+{% extends "base.html" %} {% block title %} Optimization Engine | OptiCarbon {%
+endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/opti.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="opti-page">
+  <!-- HEADER -->
+  <header class="opti-header">
+    <div>
+      <p class="opti-eyebrow">OPTICARBON · MODULE 10</p>
+
+      <h1>Optimization Engine</h1>
+
+      <p class="opti-subtitle">
+        Model-based operational improvement scenarios using detected industrial
+        anomalies and explainable AI insights.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('optimization_run') }}">
+      <button class="opti-run-btn" type="submit">⚙ Run Optimization</button>
+    </form>
+  </header>
+
+  <!-- FLASH MESSAGES -->
+  {% with messages = get_flashed_messages(with_categories=true) %} {% if
+  messages %}
+
+  <div class="opti-flashes">
+    {% for category, message in messages %}
+
+    <div class="opti-flash {{ category }}">{{ message }}</div>
+
+    {% endfor %}
+  </div>
+
+  {% endif %} {% endwith %}
+
+  <!-- SUMMARY -->
+  <section class="opti-metrics">
+    <article class="opti-metric">
+      <span>Total Recommendations</span>
+      <strong> {{ summary.get("recommendation_count", 0) }} </strong>
+    </article>
+
+    <article class="opti-metric">
+      <span>Actionable Scenarios</span>
+      <strong> {{ summary.get("actionable_count", 0) }} </strong>
+    </article>
+    <article class="opti-metric">
+      <span>Exploratory Scenarios</span>
+      <strong> {{ summary.get("exploratory_count", 0) }} </strong>
+    </article>
+    <article class="opti-metric">
+      <span>Diagnostic Recommendations</span>
+      <strong> {{ summary.get("diagnostic_count", 0) }} </strong>
+    </article>
+
+    <article class="opti-metric">
+      <span>Processing Errors</span>
+      <strong> {{ summary.get("failed_records", 0) }} </strong>
+    </article>
+  </section>
+
+  <!-- SAVINGS -->
+  <section class="opti-section">
+    <div class="opti-section-heading">
+      <div>
+        <p class="opti-eyebrow">MODEL-ESTIMATED IMPACT</p>
+        <h2>Potential Improvement</h2>
+      </div>
+    </div>
+
+    <div class="opti-impact-grid">
+      <article class="opti-metric">
+        <span>Potential Energy Reduction</span>
+
+        <strong>
+          {{ "%.2f"|format( summary.get( "expected_energy_reduction_kwh", 0
+          )|float ) }}
+
+          <small>kWh</small>
+        </strong>
+      </article>
+
+      <article class="opti-metric">
+        <span>Potential CO₂ Reduction</span>
+
+        <strong>
+          {{ "%.2f"|format( summary.get( "expected_co2_reduction_kg", 0 )|float
+          ) }}
+
+          <small>kg</small>
+        </strong>
+      </article>
+
+      <article class="opti-metric">
+        <span>Energy Cost Savings</span>
+
+        <strong>
+          ₹{{ "%.2f"|format( summary.get( "energy_cost_savings_inr", 0 )|float )
+          }}
+        </strong>
+      </article>
+
+      <article class="opti-metric">
+        <span>Carbon Cost Value</span>
+
+        <strong>
+          ₹{{ "%.2f"|format( summary.get( "carbon_cost_savings_inr", 0 )|float )
+          }}
+        </strong>
+      </article>
+    </div>
+  </section>
+
+  <!-- NOTICE -->
+  <div class="opti-notice">
+    <strong>Decision-support estimates:</strong>
+
+    All savings are model-predicted estimates across the processed anomalous
+    records. They are not verified operational savings. Carbon value is an
+    estimated monetary value, not necessarily realized cash savings. Historical
+    ranges are not engineering safety limits. All operational changes require
+    authorized engineering validation.
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+
+  <section class="optimization-section">
+    <div class="section-heading">
+      <div>
+        <span class="section-eyebrow">OPTIMIZATION OUTPUT</span>
+        <h2>Operational Recommendations</h2>
+        <p>
+          Machine-level anomaly investigations and model-supported scenarios.
+        </p>
+      </div>
+
+      <span class="record-count"> {{ recommendations|length }} Records </span>
+    </div>
+
+    {% set actionable_n = summary.get('actionable_count', 0)|int %} {% set
+    exploratory_n = summary.get('exploratory_count', 0)|int %} {% if
+    actionable_n == 0 and exploratory_n > 0 %}
+    <div class="optimization-notice">
+      <strong>Exploratory scenarios only</strong>
+      <p>
+        {{ exploratory_n }} record(s) have model-estimated improvement
+        scenarios. None are engineering-approved, so treat them as hypotheses to
+        investigate, not operating instructions.
+      </p>
+    </div>
+    {% elif actionable_n == 0 %}
+    <div class="optimization-notice">
+      <strong>No improvement scenarios identified</strong>
+      <p>
+        No evaluated scenario reduced energy and CO₂ without a worse trade-off.
+        The records below contain diagnostic guidance only.
+      </p>
+    </div>
+    {% endif %} {% if recommendations %}
+
+    <div class="recommendation-list">
+      {% for item in recommendations %}
+
+      <article class="recommendation-card">
+        <div class="recommendation-top">
+          <div>
+            <div class="machine-label">
+              {{ item.machine_id or 'Unknown Machine' }}
+            </div>
+
+            <div class="machine-type">
+              {{ item.machine_type or 'Industrial Equipment' }}
+            </div>
+
+            <div class="machine-time">
+              {{ item.timestamp or 'Timestamp unavailable' }}
+            </div>
+          </div>
+
+          <div class="recommendation-badges">
+            <span class="priority-badge">
+              {{ item.priority or 'Review' }}
+            </span>
+
+            {% if item.recommendation_type == 'actionable' %}
+            <span class="status-badge actionable">
+              Model-supported scenario
+            </span>
+            {% else %}
+            <span class="status-badge diagnostic"> Diagnostic only </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="recommendation-content">
+          <div class="recommendation-block">
+            <span class="field-label">DETECTED CONDITION</span>
+            <p>{{ item.anomaly_reason or 'Operating anomaly detected' }}</p>
+          </div>
+
+          <div class="recommendation-block">
+            <span class="field-label">RECOMMENDED INVESTIGATION</span>
+            <p>
+              {{ item.recommended_action or 'Inspect operating conditions.' }}
+            </p>
+          </div>
+
+          <div class="scenario-panel">
+            <div class="scenario-heading">
+              <span>SCENARIO INFORMATION</span>
+            </div>
+            {% if item.recommendation_type in ['actionable', 'exploratory'] %}
+
+            <div class="scenario-values">
+              <div>
+                <span class="field-label">CONTROL PARAMETER</span>
+                <strong>{{ item.optimized_parameter }}</strong>
+              </div>
+              <div>
+                <span class="field-label">CURRENT VALUE</span>
+                <strong>
+                  {% if item.current_value is not none %}{{
+                  "%.2f"|format(item.current_value|float) }}{% else %}—{% endif
+                  %}
+                </strong>
+              </div>
+              <div>
+                <span class="field-label">PROPOSED VALUE</span>
+                <strong>
+                  {% if item.proposed_value is not none %}{{
+                  "%.2f"|format(item.proposed_value|float) }}{% else %}—{% endif
+                  %}
+                </strong>
+              </div>
+            </div>
+
+            {% endif %}
+
+            <p class="diagnostic-message">
+              {{ item.scenario_note or 'No scenario information available.' }}
+            </p>
+
+            {% if item.parameter_selection_basis %}
+            <p class="diagnostic-message">
+              <small
+                >Parameter selection: {{ item.parameter_selection_basis
+                }}</small
+              >
+            </p>
+            {% endif %}
+          </div>
+
+          <div class="impact-grid">
+            <div class="impact-item">
+              <span class="field-label">ENERGY REDUCTION</span>
+              <strong>
+                {{ "%.2f"|format(item.expected_energy_reduction_kwh|float) }}
+                <small>kWh</small>
+              </strong>
+            </div>
+
+            <div class="impact-item">
+              <span class="field-label">CO₂ REDUCTION</span>
+              <strong>
+                {{ "%.2f"|format(item.expected_co2_reduction_kg|float) }}
+                <small>kg</small>
+              </strong>
+            </div>
+
+            <div class="impact-item">
+              <span class="field-label">ESTIMATED VALUE</span>
+              <strong>
+                ₹{{ "%.2f"|format(item.total_estimated_savings_inr|float) }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="recommendation-footer">
+            <span>
+              Scenarios evaluated: {{ item.scenarios_evaluated or 0 }}
+            </span>
+
+            <span> {{ item.payback_period or 'Payback unavailable' }} </span>
+          </div>
+        </div>
+      </article>
+
+      {% endfor %}
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+      <h3>No recommendations available</h3>
+      <p>Run Module 5 anomaly detection before running optimization.</p>
+    </div>
+
+    {% endif %}
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="opti-footer">
+    Module 10 uses saved Module 3 prediction models to evaluate candidate
+    scenarios. SHAP insights support diagnosis but do not establish causation.
+    All candidate scenarios require engineering validation. Payback is
+    unavailable without verified implementation costs and operating recurrence.
+  </footer>
+</div>
+
+{% endblock %}

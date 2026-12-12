@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>
+      {% block title %}OptiCarbon{% endblock %} | Industrial Carbon Intelligence
+    </title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/layout.css') }}"
+    />
+
+    {% block extra_css %}{% endblock %}
+  </head>
+
+  <body>
+    <header class="topbar">
+      <a href="{{ url_for('overview') }}" class="brand">
+        <span class="brand-icon">✳</span>
+
+        <div>
+          <strong>OptiCarbon</strong>
+          <small>INDUSTRIAL CARBON INTELLIGENCE</small>
+        </div>
+      </a>
+      <div class="breadcrumb">
+        Plant Network <span>›</span>
+        {% block breadcrumb %}Dataset Overview{% endblock %}
+      </div>
+
+      <div class="system-status">
+        <span class="status-dot"></span>
+        SYSTEM ONLINE
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-heading">WORKSPACE</div>
+
+        <a
+          href="{{ url_for('overview') }}"
+          class="nav-link {% if request.endpoint == 'overview' %}active{% endif %}"
+        >
+          <span>▦</span>
+          Dataset Overview
+        </a>
+
+        <a
+          href="{{ url_for('prediction') }}"
+          class="nav-link {% if request.endpoint == 'prediction' %}active{% endif %}"
+        >
+          <span>ϟ</span>
+          Next-Hour Prediction
+        </a>
+
+        <div class="sidebar-heading section-heading">INTELLIGENCE</div>
+
+        <a
+          href="{{ url_for('anomaly') }}"
+          class="nav-link {% if request.endpoint == 'anomaly' %}active{% endif %}"
+        >
+          <span>▦</span> Anomaly Detection
+        </a>
+
+        <a
+          href="{{ url_for('ranking') }}"
+          class="nav-link {% if request.endpoint == 'ranking' %}active{% endif %}"
+        >
+          <span>◈</span> Hotspot Ranking
+        </a>
+        <a
+          href="{{ url_for('finance') }}"
+          class="nav-link {% if request.endpoint in ['finance', 'finance_run'] %}active{% endif %}"
+        >
+          <span>₹</span> Financial Impact
+        </a>
+        <a
+          href="{{ url_for('future') }}"
+          class="nav-link {% if request.endpoint in ['future', 'future_run'] %}active{% endif %}"
+        >
+          <span>◷</span>
+          Future Outcomes
+        </a>
+        <a
+          href="{{ url_for('explainability') }}"
+          class="nav-link {% if request.endpoint in ['exp', 'exp_run'] %}active{% endif %}"
+        >
+          <span>✦</span>
+          Explainable AI
+        </a>
+        <a
+          href="{{ url_for('optimization') }}"
+          class="nav-link {% if request.endpoint in ['optimization']%}active{%endif%}"
+          ><span>⚙</span>
+          Optimization Engine
+        </a>
+        <a
+          href="{{ url_for('what_if') }}"
+          class="nav-link {% if request.endpoint in ['what_if']%}active{% endif %}"
+        >
+          <span>↻</span>
+          What-If Simulation
+        </a>
+        <div class="sidebar-footer">
+          <span class="status-dot"></span>
+          <div>
+            <strong>OptiCarbon Engine</strong>
+            <small>Industrial data workspace</small>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %} {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock %}
+        <footer>
+          OPTICARBON · INDUSTRIAL CARBON INTELLIGENCE
+          <span>DATA-DRIVEN SUSTAINABILITY</span>
+        </footer>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

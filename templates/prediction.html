@@ -1,0 +1,230 @@
+{% extends "base.html" %} {% block title %}Dataset Overview{% endblock %} {%
+block breadcrumb %}Dataset Overview{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/prediction.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="prediction-page">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">MODULE 04 · INFERENCE</div>
+      <h1>Next-Hour Prediction</h1>
+      <p>
+        Upload a new hourly batch to compare actual energy and CO₂ measurements
+        with the values expected by the saved models.
+      </p>
+    </div>
+  </div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %} {% if
+  messages %}
+  <div class="flash-container" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="flash-message {{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %} {% endwith %}
+
+  <!-- CSV upload -->
+  <section class="panel upload-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Input Data Source</h2>
+        <p>Upload the machine data CSV file</p>
+      </div>
+
+      <span class="tag">CSV UPLOAD</span>
+    </div>
+
+    <form
+      method="POST"
+      action="{{ url_for('prediction') }}"
+      enctype="multipart/form-data"
+      class="upload-form"
+    >
+      <label for="csv_file" class="upload-box">
+        <span class="upload-icon">⇧</span>
+        <strong>Select your CSV file</strong>
+        <small>CSV format · Maximum size 20 MB</small>
+
+        <input
+          type="file"
+          name="csv_file"
+          id="csv_file"
+          accept=".csv,text/csv"
+          required
+        />
+      </label>
+
+      <p id="selected-file" class="selected-file">No file selected</p>
+
+      <button type="submit" class="primary-button">
+        Upload &amp; Run Module 4 →
+      </button>
+    </form>
+
+    <p class="muted">
+      No default input file is loaded. Select a CSV file to preview the data and
+      run Module 4.
+    </p>
+  </section>
+
+  <!-- Uploaded data preview -->
+  {% if result %}
+
+  <section class="panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Uploaded CSV Preview</h2>
+        <p>
+          {{ result.filename }} · {{ "{:,}".format(result.row_count) }} records
+        </p>
+      </div>
+
+      <span class="tag">UPLOADED</span>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            {% for col in result.columns %}
+            <th>{{ col }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in result.rows_preview %}
+          <tr>
+            {% for col in result.columns %}
+            <td>{{ row[col] if row[col] is not none else "—" }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="finance-note">
+      Preview displays up to 10 rows. The complete uploaded dataset is passed to
+      Module 4 for processing.
+    </p>
+  </section>
+
+  {% endif %}
+
+  <!-- Module 4 results -->
+  {% if prediction_results is not none %}
+
+  <section class="panel results-panel">
+    <div class="panel-heading">
+      <div>
+        <div class="eyebrow">MODULE 04 · RESULTS</div>
+        <h2>Actual vs Expected</h2>
+        <p>Compare measured energy and CO₂ emissions with model estimates.</p>
+      </div>
+
+      <span class="tag success-tag">COMPLETED</span>
+    </div>
+
+    {% if prediction_results %}
+
+    <div class="table-scroll">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Machine Type</th>
+            <th>Actual Energy (kWh)</th>
+            <th>Expected Energy (kWh)</th>
+            <th>Actual CO₂ (kg)</th>
+            <th>Expected CO₂ (kg)</th>
+            <th>Excess CO₂ (kg)</th>
+            <th>Performance Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in prediction_results %}
+          <tr>
+            <td>{{ row.get("machine_id", "—") }}</td>
+            <td>{{ row.get("machine_type", "—") }}</td>
+
+            <td>
+              {% if row.get("total_energy_kwh_eq") is not none %} {{
+              "{:,.2f}".format(row.get("total_energy_kwh_eq")) }} {% else %} —
+              {% endif %}
+            </td>
+
+            <td>
+              {% if row.get("expected_energy_kwh_eq") is not none %} {{
+              "{:,.2f}".format(row.get("expected_energy_kwh_eq")) }} {% else %}
+              — {% endif %}
+            </td>
+
+            <td>
+              {% if row.get("co2_actual_kg") is not none %} {{
+              "{:,.2f}".format(row.get("co2_actual_kg")) }} {% elif
+              row.get("co2_emission_kg") is not none %} {{
+              "{:,.2f}".format(row.get("co2_emission_kg")) }} {% else %} — {%
+              endif %}
+            </td>
+
+            <td>
+              {% if row.get("expected_co2_kg") is not none %} {{
+              "{:,.2f}".format(row.get("expected_co2_kg")) }} {% else %} — {%
+              endif %}
+            </td>
+
+            <td>
+              {% if row.get("excess_co2_kg") is not none %} {{
+              "{:,.2f}".format(row.get("excess_co2_kg")) }} {% else %} — {%
+              endif %}
+            </td>
+
+            <td>
+              {% set status = row.get("performance_status", "—") %}
+              <span
+                class="status-pill {% if status == 'Worse than expected' %} status-worse {% elif status == 'Better than expected' %} status-better {% else %} status-normal {% endif %}"
+              >
+                {{ status }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="finance-note">
+      Positive excess CO₂ means actual emissions exceeded expected emissions.
+      Performance status uses the configured 5% tolerance.
+    </p>
+
+    {% else %}
+
+    <p class="muted">Module 4 returned no records to display.</p>
+
+    {% endif %}
+  </section>
+
+  {% endif %}
+</div>
+
+<script>
+  const csvInput = document.getElementById("csv_file");
+  const selectedFile = document.getElementById("selected-file");
+
+  if (csvInput && selectedFile) {
+    csvInput.addEventListener("change", function () {
+      selectedFile.textContent =
+        this.files.length > 0 ? this.files[0].name : "No file selected";
+    });
+  }
+</script>
+
+{% endblock %}

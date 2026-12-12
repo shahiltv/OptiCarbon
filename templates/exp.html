@@ -1,0 +1,410 @@
+{% extends "base.html" %} {% block title %}Explainable AI | OptiCarbon{%
+endblock %} {% block breadcrumb %}Explainable AI{% endblock %} {% block
+extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/exp.css') }}" />
+{% endblock %} {% block content %}
+
+<main class="container">
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <span class="eyebrow">OPTICARBON · MODULE 09</span>
+      <h1>Explainable AI</h1>
+      <p>
+        Understanding the contributing factors behind detected industrial
+        anomalies.
+      </p>
+    </div>
+
+    <form action="{{ url_for('run_explainability') }}" method="POST">
+      <button type="submit" class="run-btn">Run Explainability</button>
+    </form>
+  </header>
+
+  <!-- FLASH MESSAGES -->
+  {% with messages = get_flashed_messages(with_categories=true) %} {% for
+  category, message in messages %}
+  <div class="alert {{ category }}">{{ message }}</div>
+  {% endfor %} {% endwith %}
+
+  <!-- SUMMARY -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <span>Total Anomalies</span>
+      <h2>{{ stats.total_anomalies }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Energy Explanations</span>
+      <h2>{{ stats.energy_explanations }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>CO₂ Explanations</span>
+      <h2>{{ stats.co2_explanations }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Root-Cause Explanations</span>
+      <h2>{{ stats.root_cause_explanations }}</h2>
+    </div>
+  </section>
+
+  <!-- ================================================= -->
+  <!-- APPROACH 3 – ACTUAL ROOT CAUSE -->
+  <!-- ================================================= -->
+
+  <section class="section">
+    <div class="section-heading">
+      <div>
+        <span class="section-number">APPROACH 03</span>
+        <h2>Actual-Value Root-Cause Attribution</h2>
+        <p>
+          Identifying operating conditions associated with increases in actual
+          energy consumption and CO₂ emissions.
+        </p>
+      </div>
+
+      <span class="method-tag">Diagnostic ML + SHAP</span>
+    </div>
+
+    {% for target, label, unit in [ ("total_energy_kwh_eq", "Energy", "kWh"),
+    ("co2_actual_kg", "CO₂", "kg") ] %}
+
+    <div class="subsection">
+      <h3>{{ label }} Root-Cause Analysis</h3>
+
+      {% set items = root_cause | selectattr("target", "equalto", target) | list
+      %} {% if items %} {% set machine_groups = items | groupby("machine_id") %}
+      {% for machine_id, features in machine_groups %}
+
+      <div class="anomaly-card">
+        <div class="machine-heading">
+          <div>
+            <h4>{{ machine_id }}</h4>
+            <span>{{ label }} Diagnostic Analysis</span>
+          </div>
+
+          <span
+            class="category-tag {{ 'energy' if target == 'total_energy_kwh_eq' else 'co2' }}"
+          >
+            {{ label }}
+          </span>
+        </div>
+
+        <h5>Contributing Operating Conditions</h5>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Feature</th>
+                <th>SHAP Value</th>
+                <th>Direction</th>
+                <th>Contribution (%)</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for feature in features %}
+
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ feature.feature }}</td>
+
+                <td>{{ "%.4f"|format(feature.shap_value|float) }}</td>
+
+                <td>
+                  <span class="impact {{ feature.direction|lower }}">
+                    {{ feature.direction }}
+                  </span>
+                </td>
+
+                <td>{{ "%.2f"|format(feature.contribution_pct|float) }}%</td>
+              </tr>
+
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% endfor %} {% else %}
+
+      <p class="empty">No {{ label }} root-cause explanations available.</p>
+
+      {% endif %}
+    </div>
+
+    {% endfor %}
+
+    <p class="note">
+      Note: SHAP values represent model-based attribution. They indicate
+      associations learned from historical operating data and do not establish
+      physical causation.
+    </p>
+  </section>
+
+  <!-- ================================================= -->
+  <!-- APPROACH 2 – STATISTICAL ANALYSIS -->
+  <!-- ================================================= -->
+
+  <section class="section">
+    <div class="section-heading">
+      <div>
+        <span class="section-number">APPROACH 02</span>
+        <h2>Operating Condition Analysis</h2>
+        <p>
+          Comparing abnormal operating conditions against historical normal
+          operating ranges.
+        </p>
+      </div>
+
+      <span class="method-tag">Statistical Analysis</span>
+    </div>
+
+    {% if statistical %} {% for item in statistical %}
+
+    <div class="anomaly-card">
+      <div class="machine-heading">
+        <div>
+          <h4>{{ item.machine_id }}</h4>
+          <span>{{ item.machine_type }}</span>
+        </div>
+
+        <span class="severity {{ item.severity|lower }}">
+          {{ item.severity }}
+        </span>
+      </div>
+
+      <h5>{{ item.anomaly_category|title }} Anomaly</h5>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>Actual Value</td>
+              <td>
+                {{ "%.2f"|format(item.actual_value|float) }} {{ item.unit }}
+              </td>
+            </tr>
+
+            <tr>
+              <td>Normal Lower Limit</td>
+              <td>
+                {{ "%.2f"|format(item.normal_lower_limit|float) }} {{ item.unit
+                }}
+              </td>
+            </tr>
+
+            <tr>
+              <td>Normal Upper Limit</td>
+              <td>
+                {{ "%.2f"|format(item.normal_upper_limit|float) }} {{ item.unit
+                }}
+              </td>
+            </tr>
+
+            <tr>
+              <td>Deviation</td>
+              <td>{{ "%.2f"|format(item.deviation|float) }} {{ item.unit }}</td>
+            </tr>
+
+            <tr>
+              <td>Deviation Percentage</td>
+              <td>{{ "%.2f"|format(item.deviation_percent|float) }}%</td>
+            </tr>
+
+            <tr>
+              <td>Analysis</td>
+              <td>{{ item.direction }}</td>
+            </tr>
+
+            <tr>
+              <td>Reference Source</td>
+              <td>{{ item.reference_source }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% endfor %} {% else %}
+
+    <p class="empty">
+      No temperature or efficiency anomalies require statistical analysis.
+    </p>
+
+    {% endif %}
+  </section>
+
+  <!-- ================================================= -->
+  <!-- APPROACH 1 – PREDICTION SHAP -->
+  <!-- ================================================= -->
+
+  <section class="section">
+    <div class="section-heading">
+      <div>
+        <span class="section-number">APPROACH 01</span>
+        <h2>Prediction SHAP Explainability</h2>
+        <p>
+          Explaining the saved Module 3 model's energy and CO₂ predictions for
+          detected anomalies.
+        </p>
+      </div>
+
+      <span class="method-tag">Saved HistGradientBoosting</span>
+    </div>
+
+    {% for target, label, unit in [ ("total_energy_kwh_eq", "Energy Prediction",
+    "kWh"), ("co2_actual_kg", "CO₂ Prediction", "kg") ] %}
+
+    <div class="subsection">
+      <h3>{{ label }}</h3>
+
+      {% set items = anomalies | selectattr("target", "equalto", target) | list
+      %} {% if items %} {% for item in items %}
+
+      <div class="anomaly-card">
+        <div class="machine-heading">
+          <div>
+            <h4>{{ item.machine_id }}</h4>
+            <span>{{ item.record_id }}</span>
+          </div>
+
+          <span
+            class="category-tag {{ 'energy' if target == 'total_energy_kwh_eq' else 'co2' }}"
+          >
+            {{ label }}
+          </span>
+        </div>
+
+        <div class="prediction-grid">
+          <div>
+            <span>Predicted Value</span>
+            <strong>
+              {{ "%.2f"|format(item.prediction|float) }} {{ unit }}
+            </strong>
+          </div>
+
+          <div>
+            <span>SHAP Baseline</span>
+            <strong> {{ "%.2f"|format(item.baseline|float) }} </strong>
+          </div>
+        </div>
+
+        <h5>Top Three Contributing Features</h5>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Feature</th>
+                <th>SHAP Value</th>
+                <th>Impact</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for feature in item.top_features %}
+
+              <tr>
+                <td>{{ feature.rank }}</td>
+                <td>{{ feature.feature }}</td>
+
+                <td>{{ "%.4f"|format(feature.shap_value|float) }}</td>
+
+                <td>
+                  <span class="impact {{ feature.direction|lower }}">
+                    {{ feature.direction }}
+                  </span>
+                </td>
+              </tr>
+
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% endfor %} {% else %}
+
+      <p class="empty">No {{ label }} explanations available.</p>
+
+      {% endif %}
+    </div>
+
+    {% endfor %}
+  </section>
+
+  <!-- ================================================= -->
+  <!-- GLOBAL FEATURE IMPORTANCE -->
+  <!-- ================================================= -->
+
+  <section class="section">
+    <div class="section-heading">
+      <div>
+        <span class="section-number">GLOBAL ANALYSIS</span>
+        <h2>Prediction Feature Importance</h2>
+        <p>Mean absolute SHAP values across explained anomalies.</p>
+      </div>
+    </div>
+
+    <div class="importance-grid">
+      {% for key, label in [ ("energy", "Energy"), ("co2", "CO₂") ] %}
+
+      <div class="importance-card">
+        <h3>{{ label }}</h3>
+
+        {% if importance[key] %}
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Mean |SHAP|</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for item in importance[key] %}
+
+              <tr>
+                <td>{{ item.feature }}</td>
+                <td>{{ "%.4f"|format(item.mean_absolute_shap|float) }}</td>
+              </tr>
+
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% else %}
+
+        <p class="empty">No feature importance available.</p>
+
+        {% endif %}
+      </div>
+
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    OptiCarbon · Industrial Carbon Intelligence
+    <span>Module 09 – Explainable AI</span>
+  </footer>
+</main>
+
+{% endblock %}

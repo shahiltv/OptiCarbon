@@ -1,0 +1,37 @@
+{
+  "controls": {
+    "load_percent": {
+      "enabled": false,
+      "engineering_approved": false,
+      "unit": "%",
+      "description": "Machine operating load",
+      "throughput_sensitive": true,
+      "engineering_bounds": {
+        "min": null,
+        "max": null
+      }
+    },
+    "temperature_c": {
+      "enabled": false,
+      "engineering_approved": false,
+      "unit": "\u00b0C",
+      "description": "Operating temperature",
+      "throughput_sensitive": false,
+      "engineering_bounds": {
+        "min": null,
+        "max": null
+      }
+    },
+    "efficiency_percent": {
+      "enabled": false,
+      "engineering_approved": false,
+      "unit": "%",
+      "description": "Operating efficiency",
+      "throughput_sensitive": false,
+      "engineering_bounds": {
+        "min": null,
+        "max": null
+      }
+    }
+  }
+}

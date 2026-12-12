@@ -1,0 +1,258 @@
+{% extends "base.html" %} {% block title %}Dataset Overview{% endblock %} {%
+block breadcrumb %}Dataset Overview{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/overview.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">HISTORICAL INTELLIGENCE</div>
+    <h1>Dataset Overview</h1>
+    <p>
+      Monitor industrial energy, carbon emissions, machine efficiency and
+      financial performance.
+    </p>
+  </div>
+
+  {% if dashboard %}
+  <div class="date-chip">
+    {{ dashboard.start_date }} — {{ dashboard.end_date }}
+  </div>
+  {% endif %}
+</div>
+
+{% if error or not dashboard %}
+
+<section class="panel empty-state">
+  <h2>Historical dataset unavailable</h2>
+  <p>{{ error or "The dataset could not be loaded." }}</p>
+  <p>
+    Place <strong>co2_plant_processed(1).csv</strong>
+    beside app.py, or update DATA_PATH in your dashboard service.
+  </p>
+</section>
+
+{% else %}
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <div class="kpi-label">
+      TOTAL HISTORICAL CO₂
+      <span class="icon purple">◈</span>
+    </div>
+    <div class="kpi-value">{{ dashboard.total_co2 }} <small>kg</small></div>
+    <div class="kpi-footer">Accumulated carbon emissions</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">
+      TOTAL ENERGY
+      <span class="icon cyan">ϟ</span>
+    </div>
+    <div class="kpi-value">{{ dashboard.total_energy }} <small>kWh</small></div>
+    <div class="kpi-footer">Equivalent energy consumption</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">
+      AVERAGE EFFICIENCY
+      <span class="icon green">◉</span>
+    </div>
+    <div class="kpi-value">{{ dashboard.avg_efficiency }}</div>
+    <div class="kpi-footer">Mean historical machine efficiency</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">
+      TOTAL REVENUE
+      <span class="icon blue">₹</span>
+    </div>
+    <div class="kpi-value">₹{{ dashboard.total_revenue }}</div>
+    <div class="kpi-footer">Historical revenue</div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-label">
+      TOTAL PROFIT
+      <span class="icon green">↗</span>
+    </div>
+    <div class="kpi-value">₹{{ dashboard.total_profit }}</div>
+    <div class="kpi-footer">Historical profit</div>
+  </article>
+</section>
+
+<section class="summary-grid">
+  <article class="summary-card">
+    <span class="summary-icon">▤</span>
+    <div>
+      <small>HISTORICAL RECORDS</small>
+      <strong>{{ "{:,}".format(dashboard.record_count) }}</strong>
+    </div>
+  </article>
+
+  <article class="summary-card">
+    <span class="summary-icon cyan">▦</span>
+    <div>
+      <small>MONITORED MACHINES</small>
+      <strong>{{ dashboard.machine_count }}</strong>
+    </div>
+  </article>
+
+  <article class="summary-card">
+    <span class="summary-icon purple">◷</span>
+    <div>
+      <small>DATASET PERIOD</small>
+      <strong>{{ dashboard.start_date }} – {{ dashboard.end_date }}</strong>
+    </div>
+  </article>
+
+  <article class="summary-card">
+    <span class="summary-icon green">✓</span>
+    <div>
+      <small>DATA SOURCE</small>
+      <strong class="dataset-name">{{ dashboard.dataset_name }}</strong>
+    </div>
+  </article>
+</section>
+
+<section class="analytics-grid">
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Energy & CO₂ Trends</h2>
+        <p>Daily historical totals · Latest 14 days in dataset</p>
+      </div>
+      <span class="tag">HISTORICAL</span>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="historyChart"></canvas>
+    </div>
+
+    <script id="chart-data" type="application/json">
+      {{
+        {
+          "labels": dashboard.trend_labels,
+          "energy": dashboard.energy_trend,
+          "co2": dashboard.co2_trend
+        } | tojson
+      }}
+    </script>
+
+    <div class="legend">
+      <span><i class="dot cyan-dot"></i> Energy (kWh)</span>
+      <span><i class="dot purple-dot"></i> CO₂ (kg)</span>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Financial Snapshot</h2>
+        <p>Historical financial totals</p>
+      </div>
+      <span class="tag">INR ₹</span>
+    </div>
+
+    <div class="finance-row">
+      <span>Total Revenue</span>
+      <strong>₹{{ dashboard.total_revenue }}</strong>
+    </div>
+
+    <div class="finance-row">
+      <span>Total Expenses</span>
+      <strong>₹{{ dashboard.total_expense }}</strong>
+    </div>
+
+    <div class="finance-row">
+      <span>Total Profit</span>
+      <strong class="profit">₹{{ dashboard.total_profit }}</strong>
+    </div>
+
+    <p class="finance-note">
+      Confirm whether the financial columns contain per-record values before
+      using their sums as official financial totals.
+    </p>
+  </article>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Latest Historical Records</h2>
+      <p>Most recent 12 records, ordered by timestamp</p>
+    </div>
+    <span class="tag">LATEST DATA</span>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          {% for col in dashboard.table_columns %}
+          <th>
+            {% if col == "timestamp" %} Timestamp {% elif col == "machine_id" %}
+            Machine ID {% elif col == "machine_type" %} Machine Type {% elif col
+            == "total_energy_kwh_eq" %} Energy (kWh) {% elif col in
+            ["co2_actual_kg", "co2_emission_kg"] %} CO₂ (kg) {% elif col ==
+            "efficiency_percent" %} Efficiency (%) {% elif col ==
+            "units_produced" %} Units Produced {% else %} {{ col }} {% endif %}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for row in dashboard.latest_rows %}
+        <tr>
+          {% for col in dashboard.table_columns %}
+          <td>{{ row[col] if row[col] is not none else "—" }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Machine Performance Overview</h2>
+      <p>Machines ranked by historical CO₂ emissions</p>
+    </div>
+    <span class="tag">ASSET INTELLIGENCE</span>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Machine ID</th>
+          <th>Machine Type</th>
+          <th>Energy (kWh)</th>
+          <th>CO₂ (kg)</th>
+          <th>Efficiency (%)</th>
+          <th>Records</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for machine in dashboard.machines %}
+        <tr>
+          <td><strong>{{ machine.machine_id }}</strong></td>
+          <td>{{ machine.machine_type }}</td>
+          <td>{{ machine.energy }}</td>
+          <td>{{ machine.co2 }}</td>
+          <td>{{ machine.efficiency }}</td>
+          <td>{{ machine.records }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endif %} {% endblock %}

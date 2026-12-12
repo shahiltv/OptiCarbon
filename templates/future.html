@@ -1,0 +1,129 @@
+{% extends "base.html" %} {% block title %}Future Outcomes | OptiCarbon{%
+endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/future.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="future-container">
+  <div class="page-heading">
+    <div>
+      <h1>Future Outcomes</h1>
+      <p>Hourly financial loss, projections, revenue and profit analysis</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('future_run') }}">
+      <button type="submit" class="run-btn">Run Future Analysis</button>
+    </form>
+  </div>
+
+  {% if message %}
+  <div class="success-message">{{ message }}</div>
+  {% endif %} {% if error %}
+  <div class="error-message">{{ error }}</div>
+  {% endif %} {% if summary %}
+
+  <h2>Financial Impact Projection</h2>
+
+  <div class="metric-grid">
+    <div class="metric-card">
+      <span>Current Hour Excess Loss</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('current_hour_loss_inr', 0) | float )
+        }}
+      </h2>
+    </div>
+
+    <div class="metric-card">
+      <span>1-Day Impact</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('daily_financial_impact_inr', 0) |
+        float ) }}
+      </h2>
+    </div>
+
+    <div class="metric-card">
+      <span>Monthly Impact</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('monthly_financial_impact_inr', 0) |
+        float ) }}
+      </h2>
+    </div>
+
+    <div class="metric-card">
+      <span>Annual Impact</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('annual_financial_impact_inr', 0) |
+        float ) }}
+      </h2>
+    </div>
+  </div>
+
+  <h2>Potential Profit After Financial Impact</h2>
+
+  <div class="metric-grid">
+    <div class="metric-card">
+      <span>Total Revenue (Sales)</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('total_current_revenue_inr', 0) |
+        float ) }}
+      </h2>
+    </div>
+
+    <div class="metric-card">
+      <span>Total Current Profit</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('total_current_profit_inr', 0) | float
+        ) }}
+      </h2>
+    </div>
+
+    <div class="metric-card">
+      <span>Profit After Current-Hour Impact</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get('profit_after_impact_inr', 0) | float
+        ) }}
+      </h2>
+    </div>
+  </div>
+
+  {% if machine_records %}
+
+  <h2>Machine-wise Current-Hour Financial Impact</h2>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Machine</th>
+          <th>Current-Hour Financial Impact</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for machine in machine_records %}
+        <tr>
+          <td>{{ machine.get('_machine_key', 'Unknown') }}</td>
+          <td>
+            ₹{{ "{:,.2f}".format( machine.get('financial_impact_inr', 0) | float
+            ) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% endif %} {% else %} {% if not error %}
+  <div class="empty-state">
+    <h2>No Future Analysis Available</h2>
+    <p>
+      Run the analysis to calculate the current-hour loss, projections, revenue
+      and profit.
+    </p>
+  </div>
+  {% endif %} {% endif %}
+</div>
+
+{% endblock %}

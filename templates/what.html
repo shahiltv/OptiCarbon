@@ -1,0 +1,497 @@
+
+{% extends "base.html" %}
+
+{% block title %}What-If Simulation | OptiCarbon{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/what.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wf" id="whatIfApp">
+
+    <!-- Page header -->
+    <header class="wf-header">
+        <div class="wf-header-main">
+            <div class="wf-eyebrow">
+                <span class="wf-eyebrow-line"></span>
+                OPTICARBON / MODULE 11
+            </div>
+            <h1>What-If <span>Simulation</span></h1>
+            <p>
+                Simulate industrial operating changes and evaluate their
+                potential impact on energy consumption, CO₂ emissions and cost.
+            </p>
+        </div>
+
+        <div class="wf-engine-badge">
+            <span class="wf-live-dot"></span>
+            <div>
+                <strong>Decision Support Engine</strong>
+                <small>Scenario modelling workspace</small>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <div class="wf-layout">
+
+        <!-- LEFT: Configuration -->
+        <aside class="wf-sidebar">
+
+            <section class="wf-panel wf-config">
+
+                <div class="wf-panel-heading">
+                    <div class="wf-heading-icon">01</div>
+                    <div>
+                        <h2>Scenario Configuration</h2>
+                        <p>Define the operating conditions for your scenario</p>
+                    </div>
+                </div>
+
+                <div class="wf-field">
+                    <label for="wfSource">Baseline Data Source</label>
+                    <select id="wfSource" class="wf-control">
+                        {% for source in meta.get("sources", []) %}
+                        <option value="{{ source.value }}"
+                            {% if source.value == meta.get("default_source") %}selected{% endif %}>
+                            {{ source.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small class="wf-hint">Select the historical or anomaly dataset used as your baseline.</small>
+                </div>
+
+                <div class="wf-field">
+                    <label for="wfMachine">Machine Selection</label>
+                    <select id="wfMachine" class="wf-control">
+                        <option value="all">All Machines</option>
+                        {% for machine in meta.get("machines", []) %}
+                        <option value="{{ machine }}">{{ machine }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="wf-field">
+                    <label for="wfPreset">Scenario Preset</label>
+                    <select id="wfPreset" class="wf-control">
+                        <option value="">Custom Scenario</option>
+                        {% for preset in meta.get("presets", []) %}
+                        <option value="{{ preset.value }}">{{ preset.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="wf-divider"></div>
+
+                <!-- Operating parameters -->
+                <div class="wf-section-heading">
+                    <div>
+                        <span class="wf-section-number">02</span>
+                        <h3>Operating Parameters</h3>
+                    </div>
+                    <span class="wf-section-caption">Scenario controls</span>
+                </div>
+
+                <div class="wf-levers" id="wfLevers">
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfLoad">Load Change</label>
+                            <strong id="wfLoadValue">0%</strong>
+                        </div>
+                        <input id="wfLoad" type="range" min="-30" max="15" step="1" value="0">
+                        <div class="wf-range-labels"><span>-30%</span><span>+15%</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfTemperature">Temperature Change</label>
+                            <strong id="wfTemperatureValue">0 °C</strong>
+                        </div>
+                        <input id="wfTemperature" type="range" min="-10" max="10" step="0.5" value="0">
+                        <div class="wf-range-labels"><span>-10 °C</span><span>+10 °C</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfEfficiency">Efficiency Improvement</label>
+                            <strong id="wfEfficiencyValue">0%</strong>
+                        </div>
+                        <input id="wfEfficiency" type="range" min="0" max="15" step="1" value="0">
+                        <div class="wf-range-labels"><span>0%</span><span>15%</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfAir">Compressed Air Reduction</label>
+                            <strong id="wfAirValue">0%</strong>
+                        </div>
+                        <input id="wfAir" type="range" min="0" max="60" step="1" value="0">
+                        <div class="wf-range-labels"><span>0%</span><span>60%</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfIdle">Idle Energy Reduction</label>
+                            <strong id="wfIdleValue">0%</strong>
+                        </div>
+                        <input id="wfIdle" type="range" min="0" max="50" step="1" value="0">
+                        <div class="wf-range-labels"><span>0%</span><span>50%</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfPeak">Peak Load Shifting</label>
+                            <strong id="wfPeakValue">0%</strong>
+                        </div>
+                        <input id="wfPeak" type="range" min="0" max="50" step="1" value="0">
+                        <div class="wf-range-labels"><span>0%</span><span>50%</span></div>
+                    </div>
+
+                    <div class="wf-lever">
+                        <div class="wf-lever-top">
+                            <label for="wfEmission">Emission Factor Reduction</label>
+                            <strong id="wfEmissionValue">0%</strong>
+                        </div>
+                        <input id="wfEmission" type="range" min="0" max="50" step="1" value="0">
+                        <div class="wf-range-labels"><span>0%</span><span>50%</span></div>
+                    </div>
+
+                </div>
+
+                <div class="wf-divider"></div>
+
+                <!-- Financial assumptions -->
+                <div class="wf-section-heading">
+                    <div>
+                        <span class="wf-section-number">03</span>
+                        <h3>Financial Assumptions</h3>
+                    </div>
+                    <span class="wf-section-caption">Cost inputs</span>
+                </div>
+
+                <div class="wf-finance-grid">
+                    <div class="wf-field">
+                        <label for="wfEnergyPrice">Energy Price</label>
+                        <div class="wf-input-unit">
+                            <span>₹</span>
+                            <input id="wfEnergyPrice" type="number" min="0" step="0.1" value="8">
+                        </div>
+                        <small class="wf-hint">Per kWh</small>
+                    </div>
+
+                    <div class="wf-field">
+                        <label for="wfCarbonPrice">Carbon Price</label>
+                        <div class="wf-input-unit">
+                            <span>₹</span>
+                            <input id="wfCarbonPrice" type="number" min="0" step="10" value="2000">
+                        </div>
+                        <small class="wf-hint">Per tonne CO₂</small>
+                    </div>
+                </div>
+                <label class="wf-auto"><input type="checkbox" id="wfAuto"> Live preview (re-run when I move a slider)</label>
+                <!-- Main actions -->
+                <div class="wf-actions">
+                    <button type="button" id="wfRun" class="wf-btn wf-btn-primary">
+                        <span>▶</span> Run Simulation
+                    </button>
+                    <button type="button" id="wfReset" class="wf-btn wf-btn-reset">
+                        Reset
+                    </button>
+                </div>
+
+                <div id="wfLoading" class="wf-loading" hidden>
+                    <span class="wf-spinner"></span>
+                    Running scenario simulation...
+                </div>
+
+                <div id="wfError" class="wf-error" hidden></div>
+                <div id="wfNotice" class="wf-notice" hidden></div>
+
+            </section>
+        </aside>
+
+        <!-- RIGHT: Results -->
+        <main class="wf-main">
+
+            <section class="wf-panel wf-output-header">
+                <div>
+                    <div class="wf-eyebrow">SIMULATION OUTPUT</div>
+                    <h2>Scenario Performance</h2>
+                    <p>Baseline versus simulated operating performance</p>
+                </div>
+
+                <div class="wf-output-actions">
+                    <button type="button" id="wfSave" class="wf-btn wf-btn-outline">
+                        <span>＋</span> Save Scenario
+                    </button>
+                    <button type="button" id="wfExport" class="wf-btn wf-btn-outline">
+                        <span>↓</span> Export CSV
+                    </button>
+                </div>
+            </section>
+
+            <!-- Empty state -->
+            <section id="wfEmpty" class="wf-panel wf-empty">
+                <div class="wf-empty-graphic">
+                    <div class="wf-empty-ring">
+                        <span>↗</span>
+                    </div>
+                </div>
+                <h3>Ready for Simulation</h3>
+                <p>
+                    Configure your operating parameters and run a simulation
+                    to view the estimated energy, carbon and financial impact.
+                </p>
+                <div class="wf-empty-tags">
+                    <span>ENERGY</span>
+                    <span>CO₂ EMISSIONS</span>
+                    <span>COST IMPACT</span>
+                </div>
+            </section>
+
+            <!-- Results content -->
+            <section id="wfResultsContent" hidden>
+
+                <!-- KPI cards -->
+                <div class="wf-kpi-grid">
+
+                    <article class="wf-panel wf-kpi wf-kpi-energy">
+                        <div class="wf-kpi-top">
+                            <span class="wf-kpi-icon">ϟ</span>
+                            <span class="wf-kpi-label">Energy Savings</span>
+                        </div>
+                        <strong id="wfEnergySaving">0.00 kWh</strong>
+                        <span id="wfEnergyPercent" class="wf-kpi-change">0.00%</span>
+                    </article>
+
+                    <article class="wf-panel wf-kpi wf-kpi-carbon">
+                        <div class="wf-kpi-top">
+                            <span class="wf-kpi-icon">◎</span>
+                            <span class="wf-kpi-label">CO₂ Reduction</span>
+                        </div>
+                        <strong id="wfCo2Saving">0.00 kg</strong>
+                        <span id="wfCo2Percent" class="wf-kpi-change">0.00%</span>
+                    </article>
+
+                    <article class="wf-panel wf-kpi wf-kpi-cost">
+                        <div class="wf-kpi-top">
+                            <span class="wf-kpi-icon">₹</span>
+                            <span class="wf-kpi-label">Estimated Cost Savings</span>
+                        </div>
+                        <strong id="wfCostSaving">₹0.00</strong>
+                        <span class="wf-kpi-change">Estimated financial impact</span>
+                    </article>
+
+                    <article class="wf-panel wf-kpi wf-kpi-production">
+                        <div class="wf-kpi-top">
+                            <span class="wf-kpi-icon">▦</span>
+                            <span class="wf-kpi-label">Production Impact</span>
+                        </div>
+                        <strong id="wfProductionImpact">—</strong>
+                        <span class="wf-kpi-change">Units produced</span>
+                    </article>
+
+                </div>
+
+                <!-- Assessment -->
+                <section class="wf-panel wf-section-panel">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Scenario Assessment</h3>
+                            <p>Feasibility, confidence and historical data support</p>
+                        </div>
+                        <span class="wf-section-tag">DECISION CHECK</span>
+                    </div>
+
+                    <div class="wf-assessment-grid">
+                        <div class="wf-assessment-item">
+                            <span>Feasibility Status</span>
+                            <strong id="wfFeasibility">—</strong>
+                        </div>
+                        <div class="wf-assessment-item">
+                            <span>Confidence Level</span>
+                            <strong id="wfConfidence">—</strong>
+                        </div>
+                        <div class="wf-assessment-item">
+                            <span>Model Quality</span>
+                            <strong id="wfModelQuality">—</strong>
+                        </div>
+                        <div class="wf-assessment-item">
+                            <span>Data Support</span>
+                            <strong id="wfDataSupport">—</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Baseline comparison -->
+                <section class="wf-panel wf-section-panel">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Baseline vs Scenario</h3>
+                            <p>Compare operating metrics before and after the proposed changes</p>
+                        </div>
+                        <span class="wf-section-tag">COMPARISON</span>
+                    </div>
+
+                    <div class="wf-table-wrap">
+                        <table class="wf-table">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Baseline</th>
+                                    <th>Scenario</th>
+                                    <th>Difference</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wfComparisonTable">
+                                <tr><td colspan="4">Run a simulation to see the comparison.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Charts -->
+                <div class="wf-chart-grid">
+
+                    <section class="wf-panel wf-section-panel">
+                        <div class="wf-panel-heading">
+                            <div>
+                                <h3>Impact Breakdown</h3>
+                                <p>Contribution of each operating change</p>
+                            </div>
+                        </div>
+                        <div id="wfWaterfall" class="wf-chart"></div>
+                    </section>
+
+                    <section class="wf-panel wf-section-panel">
+                        <div class="wf-panel-heading">
+                            <div>
+                                <h3>Sensitivity Analysis</h3>
+                                <p>Impact across different parameter values</p>
+                            </div>
+                        </div>
+                        <div id="wfSensitivity" class="wf-chart"></div>
+                    </section>
+
+                </div>
+
+                <!-- Machine breakdown -->
+                <section class="wf-panel wf-section-panel">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Machine-Level Impact</h3>
+                            <p>Individual machine contribution to the scenario</p>
+                        </div>
+                        <span class="wf-section-tag">MACHINE ANALYSIS</span>
+                    </div>
+
+                    <div class="wf-table-wrap">
+                        <table class="wf-table">
+                            <thead>
+                                <tr>
+                                    <th>Machine</th>
+                                    <th>Baseline Energy</th>
+                                    <th>Scenario Energy</th>
+                                    <th>Energy Savings</th>
+                                    <th>CO₂ Savings</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wfMachineTable">
+                                <tr><td colspan="5">Machine results will appear here.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Warnings -->
+                <section class="wf-panel wf-section-panel">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Warnings & Reliability</h3>
+                            <p>Limitations and conditions affecting the simulation</p>
+                        </div>
+                    </div>
+                    <div id="wfWarnings" class="wf-warning-list">
+                        No warnings reported.
+                    </div>
+                </section>
+
+                <!-- Assumptions -->
+                <section class="wf-panel wf-section-panel">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Simulation Assumptions</h3>
+                            <p>Interpretation and limitations of the model output</p>
+                        </div>
+                    </div>
+                    <ul id="wfAssumptions" class="wf-assumptions">
+                        <li>Simulation assumptions will appear here.</li>
+                    </ul>
+                </section>
+
+                <!-- Decision report -->
+                <section class="wf-panel wf-section-panel wf-report">
+                    <div class="wf-panel-heading">
+                        <div>
+                            <h3>Industrial Decision Report</h3>
+                            <p>Summary to support operational decision-making</p>
+                        </div>
+                        <span class="wf-section-tag">REPORT</span>
+                    </div>
+                    <div id="wfDecisionReport" class="wf-report-content">
+                        Run a simulation to generate the decision report.
+                    </div>
+                </section>
+
+            </section>
+
+            <!-- Saved scenarios -->
+            <section class="wf-panel wf-saved-panel">
+                <div class="wf-panel-heading">
+                    <div>
+                        <h3>Saved Scenarios</h3>
+                        <p>Review and compare previously saved simulations</p>
+                    </div>
+                    <button type="button" id="wfRefreshSaved" class="wf-btn wf-btn-outline">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="wf-table-wrap">
+                    <table class="wf-table">
+                        <thead>
+                            <tr>
+                                <th>Scenario</th>
+                                <th>Energy Savings</th>
+                                <th>CO₂ Savings</th>
+                                <th>Cost Savings</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wfSavedTable">
+                            <tr>
+                                <td colspan="5" class="wf-table-empty">
+                                    No saved scenarios available.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="wf-footer">
+                <span>OPTICARBON · INDUSTRIAL CARBON INTELLIGENCE</span>
+                <span>Model-based decision support · Not a substitute for engineering approval</span>
+            </footer>
+
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="whatif-meta" type="application/json">{{ meta|tojson }}</script>
+<script src="{{ url_for('static', filename='js/what.js') }}?v=3" defer></script>
+{% endblock %}

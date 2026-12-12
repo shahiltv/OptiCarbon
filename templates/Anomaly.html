@@ -1,0 +1,138 @@
+```html {% extends "base.html" %} {% block title %}Anomaly Detection |
+OptiCarbon{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/anomaly.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="anomaly-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Industrial Anomaly Detection</h1>
+      <p>
+        Identify abnormal energy consumption, CO₂ emissions and machine
+        operating conditions.
+      </p>
+    </div>
+  </div>
+  <div class="anomaly-actions">
+    {% if prediction_ready %}
+    <form action="{{ url_for('run_anomaly_detection') }}" method="POST">
+      <button type="submit" class="run-anomaly-btn">
+        Run Anomaly Detection
+      </button>
+    </form>
+    {% else %}
+    <button type="button" class="run-anomaly-btn" disabled>
+      Run Module 4 Prediction First
+    </button>
+    {% endif %}
+  </div>
+  <!-- Summary Cards -->
+  <section class="anomaly-cards">
+    <div class="anomaly-card">
+      <p>Total Records Analysed</p>
+      <h2 class="purple">{{ stats.total_records | default(0) }}</h2>
+    </div>
+
+    <div class="anomaly-card">
+      <p>Anomalies Detected</p>
+      <h2 class="red">{{ stats.anomalies | default(0) }}</h2>
+    </div>
+
+    <div class="anomaly-card">
+      <p>Normal Records</p>
+      <h2 class="green">{{ stats.normal | default(0) }}</h2>
+    </div>
+
+    <div class="anomaly-card">
+      <p>Anomaly Rate</p>
+      <h2 class="orange">{{ stats.anomaly_rate | default(0) }}%</h2>
+    </div>
+  </section>
+
+  <!-- Results Table -->
+  <section class="anomaly-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Machine Anomaly Results</h2>
+        <p>Module 5 detection results</p>
+      </div>
+
+      <span class="record-count"> {{ results | length }} records </span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Machine Type</th>
+            <th>Timestamp</th>
+            <th>Expected Energy (kWh)</th>
+            <th>Excess Energy (%)</th>
+            <th>Expected CO₂ (kg)</th>
+            <th>Excess CO₂ (%)</th>
+            <th>Anomaly Count</th>
+            <th>Status</th>
+            <th>Anomaly Reasons</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in results %}
+          <tr>
+            <td>{{ row.machine_id | default('N/A', true) }}</td>
+
+            <td>{{ row.machine_type | default('N/A', true) }}</td>
+
+            <td>{{ row.timestamp | default('N/A', true) }}</td>
+
+            <td>{{ row.expected_energy_kwh_eq | default('N/A', true) }}</td>
+
+            <td>{{ row.excess_energy_percent | default('N/A', true) }}</td>
+
+            <td>{{ row.expected_co2_kg | default('N/A', true) }}</td>
+
+            <td>{{ row.excess_co2_percent | default('N/A', true) }}</td>
+
+            <td>{{ row.anomaly_count | default(0, true) }}</td>
+
+            <td>
+              {% if row.anomaly_status == 'Anomaly' %}
+              <span class="status-badge anomaly"> Anomaly </span>
+              {% else %}
+              <span class="status-badge normal"> Normal </span>
+              {% endif %}
+            </td>
+
+            <td class="reason">
+              {{ row.anomaly_reasons | default('Normal', true) }}
+            </td>
+          </tr>
+
+          {% else %}
+          <tr>
+            <td colspan="10" class="empty-message">
+              <p class="empty-title">
+                {% if not detection_ready %} Detection Not Started {% else %} No
+                Anomalies Detected {% endif %}
+              </p>
+
+              <p>{{ empty_message }}</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="anomaly-footer">
+    OptiCarbon · Industrial Carbon Intelligence
+  </footer>
+</div>
+
+{% endblock %} ```

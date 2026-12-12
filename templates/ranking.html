@@ -1,0 +1,158 @@
+{% extends "base.html" %} {% block title %}Hotspot Ranking | OptiCarbon{%
+endblock %} {% block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/ranking.css') }}"
+/>
+
+<div class="ranking-page">
+  <div class="ranking-header">
+    <div>
+      <p class="eyebrow">MODULE 06 / CARBON INTELLIGENCE</p>
+      <h1>Emission Hotspot Ranking</h1>
+      <p class="page-description">
+        Identify machines responsible for the highest excess CO₂ emissions and
+        energy consumption.
+      </p>
+    </div>
+
+    <form action="{{ url_for('ranking') }}" method="POST">
+      <button type="submit" class="refresh-btn">↻ Refresh Ranking</button>
+    </form>
+  </div>
+
+  {% if error %}
+  <div class="ranking-error">
+    <strong>Unable to load hotspot ranking</strong>
+    <p>{{ error }}</p>
+    <p>
+      Check that Module 5 has generated
+      <code>anomaly_results.csv</code>.
+    </p>
+  </div>
+
+  {% else %}
+
+  <div class="ranking-cards">
+    <div class="ranking-card">
+      <span class="card-label">Total Excess CO₂</span>
+      <h2>{{ "{:,.2f}".format(total_excess_co2) }}</h2>
+      <span class="card-unit">kg CO₂</span>
+    </div>
+
+    <div class="ranking-card">
+      <span class="card-label">Excess Energy</span>
+      <h2>{{ "{:,.2f}".format(total_excess_energy) }}</h2>
+      <span class="card-unit">kWh</span>
+    </div>
+
+    <div class="ranking-card">
+      <span class="card-label">Machines Ranked</span>
+      <h2>{{ machine_count }}</h2>
+      <span class="card-unit">Unique machines</span>
+    </div>
+
+    <div class="ranking-card">
+      <span class="card-label">Machines with Anomalies</span>
+      <h2>{{ anomaly_machine_count }}</h2>
+      <span class="card-unit">Machines requiring review</span>
+    </div>
+  </div>
+
+  <section class="ranking-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Machine Hotspot Ranking</h2>
+        <p>
+          Machines are ranked by excess CO₂ emissions, with anomaly count and
+          excess energy used as secondary sorting criteria.
+        </p>
+      </div>
+
+      <span class="result-count"> {{ rankings|length }} machines </span>
+    </div>
+
+    <div class="ranking-table-wrapper">
+      <table class="ranking-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Machine ID</th>
+            <th>Machine Type</th>
+            <th>Hotspot Level</th>
+            <th>Excess CO₂ (kg)</th>
+            <th>Contribution (%)</th>
+            <th>Cumulative (%)</th>
+            <th>Excess Energy (kWh)</th>
+            <th>Anomalies</th>
+            <th>Anomaly Rate (%)</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for machine in rankings %}
+          <tr>
+            <td>
+              <span class="rank-number"> {{ machine.rank|int }} </span>
+            </td>
+
+            <td class="machine-id">{{ machine.machine_id }}</td>
+
+            <td>{{ machine.machine_type }}</td>
+
+            <td>
+              <span
+                class="level-badge {% if machine.hotspot_level == 'High' %} level-high {% elif machine.hotspot_level == 'Medium' %} level-medium {% elif machine.hotspot_level == 'Low' %} level-low {% else %} level-review {% endif %}"
+              >
+                {{ machine.hotspot_level }}
+              </span>
+            </td>
+
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.excess_co2_kg|float) }}
+            </td>
+
+            <td class="numeric">
+              {{ "{:.2f}".format(machine.emission_contribution_percent|float)
+              }}%
+            </td>
+
+            <td class="numeric">
+              {{ "{:.2f}".format(machine.cumulative_contribution_percent|float)
+              }}%
+            </td>
+
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.excess_energy_kwh|float) }}
+            </td>
+
+            <td class="numeric">{{ machine.anomaly_count|int }}</td>
+
+            <td class="numeric">
+              {{ "{:.2f}".format(machine.anomaly_rate_percent|float) }}%
+            </td>
+          </tr>
+
+          {% else %}
+          <tr>
+            <td colspan="10" class="empty-state">
+              No machine ranking records available.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ranking-note">
+      <strong>Ranking interpretation:</strong>
+      High identifies the initial machines contributing toward the first 80% of
+      cumulative excess CO₂; Medium covers the contribution up to 95%; Low
+      represents the remaining contribution. If total excess CO₂ is zero,
+      machines are shown for anomaly-led review instead.
+    </div>
+  </section>
+
+  {% endif %}
+</div>
+{% endblock %}

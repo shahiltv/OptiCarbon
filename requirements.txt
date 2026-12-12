@@ -1,0 +1,14 @@
+pandas
+numpy
+scikit-learn
+xgboost
+shap
+matplotlib
+plotly
+streamlit
+sqlalchemy
+anthropic
+python-dotenv
+Flask
+joblib
+scikit-learn

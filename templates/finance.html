@@ -1,0 +1,234 @@
+{% extends "base.html" %} {% block title %}Financial Impact | OptiCarbon{%
+endblock %} {% block breadcrumb %}Financial Impact{% endblock %} {% block
+extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/finance.css') }}"
+/>
+{% endblock %} {% block content %}
+
+<div class="finance-page">
+  <div class="finance-header">
+    <div>
+      <p class="eyebrow">MODULE 07 · FINANCIAL INTELLIGENCE</p>
+      <h1>Financial Impact</h1>
+      <p class="page-description">
+        Estimate the financial value of excess carbon emissions and energy
+        consumption using configurable scenario prices.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('finance_run') }}">
+      <button type="submit" class="run-finance-btn">
+        Run Financial Valuation →
+      </button>
+    </form>
+  </div>
+
+  {% if error %}
+  <div class="finance-error">
+    <strong>Financial valuation unavailable</strong>
+    <p>{{ error }}</p>
+    <p>Run Module 5 before running Module 7.</p>
+  </div>
+  {% endif %} {% if summary %}
+
+  <section class="finance-cards">
+    <article class="finance-card">
+      <span class="card-label">Estimated Total Impact</span>
+      <h2>
+        ₹{{ "{:,.2f}".format(
+        summary.get("estimated_total_financial_impact_inr", 0)|float ) }}
+      </h2>
+      <span class="card-unit">Scenario estimate</span>
+    </article>
+
+    <article class="finance-card">
+      <span class="card-label">Estimated Carbon Value</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get("estimated_carbon_value_inr", 0)|float
+        ) }}
+      </h2>
+      <span class="card-unit">Excess CO₂ valuation</span>
+    </article>
+
+    <article class="finance-card">
+      <span class="card-label">Excess Energy Cost</span>
+      <h2>
+        ₹{{ "{:,.2f}".format( summary.get("estimated_excess_energy_cost_inr",
+        0)|float ) }}
+      </h2>
+      <span class="card-unit">Excess energy valuation</span>
+    </article>
+
+    <article class="finance-card">
+      <span class="card-label">Excess CO₂</span>
+      <h2>
+        {{ "{:,.2f}".format( summary.get("total_excess_co2_kg", 0)|float ) }}
+      </h2>
+      <span class="card-unit">kg CO₂e</span>
+    </article>
+  </section>
+
+  <section class="finance-metadata">
+    <div>
+      <span>Carbon price</span>
+      <strong>
+        ₹{{ "{:,.2f}".format( summary.get("carbon_price_inr_per_tonne", 0)|float
+        ) }} / tonne
+      </strong>
+    </div>
+
+    <div>
+      <span>Energy price</span>
+      <strong>
+        ₹{{ "{:,.2f}".format( summary.get("energy_price_inr_per_kwh", 0)|float )
+        }} / kWh
+      </strong>
+    </div>
+
+    <div>
+      <span>Records analysed</span>
+      <strong> {{ summary.get("records_analysed", 0)|int }} </strong>
+    </div>
+
+    <div>
+      <span>Machines ranked</span>
+      <strong> {{ summary.get("machines_ranked", 0)|int }} </strong>
+    </div>
+  </section>
+
+  <section class="finance-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Machine Financial Ranking</h2>
+        <p>
+          Machines ranked by estimated combined carbon value and excess energy
+          cost.
+        </p>
+      </div>
+      <span class="result-count">{{ machines|length }} machines</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Machine ID</th>
+            <th>Machine Type</th>
+            <th>Excess CO₂ (kg)</th>
+            <th>Excess Energy (kWh)</th>
+            <th>Carbon Value (₹)</th>
+            <th>Energy Cost (₹)</th>
+            <th>Total Impact (₹)</th>
+            <th>Contribution (%)</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for machine in machines %}
+          <tr>
+            <td>{{ machine.financial_rank|int }}</td>
+            <td class="machine-id">{{ machine.machine_id }}</td>
+            <td>{{ machine.machine_type }}</td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.excess_co2_kg|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.excess_energy_kwh|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.carbon_value_inr|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(machine.excess_energy_cost_inr|float) }}
+            </td>
+            <td class="numeric impact-value">
+              {{ "{:,.2f}".format(
+              machine.estimated_total_financial_impact_inr|float ) }}
+            </td>
+            <td class="numeric">
+              {{ "{:.2f}".format( machine.financial_contribution_percent|float )
+              }}%
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="9" class="empty-state">
+              No financial ranking records available.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="finance-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Record-Level Valuation</h2>
+        <p>Latest {{ records|length }} valuation records</p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Machine ID</th>
+            <th>Timestamp</th>
+            <th>Excess CO₂ (kg)</th>
+            <th>Excess Energy (kWh)</th>
+            <th>Carbon Value (₹)</th>
+            <th>Energy Cost (₹)</th>
+            <th>Total Impact (₹)</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in records %}
+          <tr>
+            <td>{{ row.machine_id }}</td>
+            <td>{{ row.get("timestamp", "—") }}</td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(row.excess_co2_kg|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(row.excess_energy_kwh|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(row.carbon_value_inr|float) }}
+            </td>
+            <td class="numeric">
+              {{ "{:,.2f}".format(row.excess_energy_cost_inr|float) }}
+            </td>
+            <td class="numeric impact-value">
+              {{ "{:,.2f}".format(
+              row.estimated_total_financial_impact_inr|float ) }}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="empty-state">
+              No valuation records available.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="valuation-note">
+    <strong>Valuation note:</strong>
+    These figures are scenario-based estimates using the configured carbon price
+    and electricity tariff. They do not necessarily represent realized losses,
+    tax liabilities, or carbon-credit revenue.
+  </p>
+
+  {% endif %}
+</div>
+
+{% endblock %}
